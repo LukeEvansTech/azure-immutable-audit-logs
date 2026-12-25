@@ -77,6 +77,10 @@ var defaultPaths = new Dictionary<string, (string Path, string Method, string St
 const string SampleException =
     "System.Net.WebException: No connection could be made because the target machine actively refused it.";
 
+// Properties sent by the caller are stored under this prefix, which keeps them
+// distinct from the fields the service sets itself.
+const string CustomPropertyPrefix = "custom.";
+
 (string Path, string Method, string StatusCode) LookupDefaults(string eventType) =>
     defaultPaths.TryGetValue(eventType, out var val) ? val : ("/api/unknown", "GET", "200");
 
@@ -115,7 +119,7 @@ app.MapPost("/api/events/audit", (HttpContext context, TelemetryService telemetr
     if (req.Properties != null)
     {
         foreach (var kvp in req.Properties)
-            props[kvp.Key] = kvp.Value;
+            props[CustomPropertyPrefix + kvp.Key] = kvp.Value;
     }
 
     telemetry.TrackAuditEvent(context, eventType, severity, outcome, props);
@@ -143,7 +147,7 @@ app.MapPost("/api/events/security", (HttpContext context, TelemetryService telem
     if (req.Properties != null)
     {
         foreach (var kvp in req.Properties)
-            props[kvp.Key] = kvp.Value;
+            props[CustomPropertyPrefix + kvp.Key] = kvp.Value;
     }
 
     telemetry.TrackSecurityEvent(context, eventType, severity, outcome, props);

@@ -107,14 +107,27 @@ public class TelemetryService
     {
         var evt = new EventTelemetry(eventName);
 
-        // A discriminator rather than a shared "Category" column, so a KQL
-        // filter can be a cheap existence check on the property bag.
-        evt.Properties[categoryFlag] = "true";
-        evt.Properties["Severity"] = severity.ToString();
-        evt.Properties["Outcome"] = outcome.ToString();
+        // Defaults from the HTTP request. additionalProps may replace these.
         evt.Properties["Path"] = context.Request.Path;
         evt.Properties["Method"] = context.Request.Method;
         evt.Properties["StatusCode"] = context.Response.StatusCode.ToString();
+
+        if (additionalProps != null)
+        {
+            foreach (var kvp in additionalProps)
+            {
+                evt.Properties[kvp.Key] = kvp.Value;
+            }
+        }
+
+        // The fields below are the service's own, so they are written last.
+        //
+        // The category flag is a discriminator rather than a shared "Category"
+        // column, so a KQL filter can be a cheap existence check on the
+        // property bag.
+        evt.Properties[categoryFlag] = "true";
+        evt.Properties["Severity"] = severity.ToString();
+        evt.Properties["Outcome"] = outcome.ToString();
 
         // Note this writes the signed-in principal to Properties["UserId"], not
         // to the built-in UserId column on AppEvents. That column holds the
@@ -123,14 +136,6 @@ public class TelemetryService
         if (context.User?.Identity?.IsAuthenticated == true)
         {
             evt.Properties["UserId"] = context.User.Identity.Name ?? "Unknown";
-        }
-
-        if (additionalProps != null)
-        {
-            foreach (var kvp in additionalProps)
-            {
-                evt.Properties[kvp.Key] = kvp.Value;
-            }
         }
 
         _telemetryClient.TrackEvent(evt);
