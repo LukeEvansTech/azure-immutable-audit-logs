@@ -55,6 +55,8 @@ AppEvents
 
     `AppEvents` has a built-in `UserId` column holding the SDK's anonymous session identifier. The signed-in principal is in `Properties.UserId`. Projecting the built-in column returns a plausible-looking answer that is not the person.
 
+From this change on, properties sent by the caller are stored under the `custom.` prefix (read one with `Properties["custom.<key>"]`), and the fields the service sets (`UserId`, `Severity`, `Outcome` and the category flag, `AuditEvent` or `SecurityEvent`) always hold the service's values.
+
 From the CLI:
 
 ```bash
