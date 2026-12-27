@@ -4,6 +4,9 @@ using Microsoft.ApplicationInsights.AspNetCore.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
+#if VERIFY_EVENTS
+EventChecks.Configure(builder);
+#else
 // Sampling is ON by default in this SDK. It must not be, here. From SDK 3.x the
 // default is a rate limiter (a few traces per second), and events tracked inside
 // a request inherit that request's sampling decision, so an audit event raised
@@ -30,6 +33,7 @@ builder.Services.AddApplicationInsightsTelemetry(new ApplicationInsightsServiceO
 });
 
 builder.Services.AddSingleton<TelemetryService>();
+#endif
 
 var app = builder.Build();
 
@@ -80,6 +84,8 @@ const string SampleException =
 // Properties sent by the caller are stored under this prefix, which keeps them
 // distinct from the fields the service sets itself.
 const string CustomPropertyPrefix = "custom.";
+const int ExporterPropertyKeyLimit = 150;
+var customKeyLimit = ExporterPropertyKeyLimit - CustomPropertyPrefix.Length;
 
 (string Path, string Method, string StatusCode) LookupDefaults(string eventType) =>
     defaultPaths.TryGetValue(eventType, out var val) ? val : ("/api/unknown", "GET", "200");
@@ -119,7 +125,11 @@ app.MapPost("/api/events/audit", (HttpContext context, TelemetryService telemetr
     if (req.Properties != null)
     {
         foreach (var kvp in req.Properties)
+        {
+            if (kvp.Key.Length > customKeyLimit)
+                return Results.BadRequest(new { error = $"Custom property keys may contain at most {customKeyLimit} UTF-16 code units." });
             props[CustomPropertyPrefix + kvp.Key] = kvp.Value;
+        }
     }
 
     telemetry.TrackAuditEvent(context, eventType, severity, outcome, props);
@@ -147,7 +157,11 @@ app.MapPost("/api/events/security", (HttpContext context, TelemetryService telem
     if (req.Properties != null)
     {
         foreach (var kvp in req.Properties)
+        {
+            if (kvp.Key.Length > customKeyLimit)
+                return Results.BadRequest(new { error = $"Custom property keys may contain at most {customKeyLimit} UTF-16 code units." });
             props[CustomPropertyPrefix + kvp.Key] = kvp.Value;
+        }
     }
 
     telemetry.TrackSecurityEvent(context, eventType, severity, outcome, props);
@@ -212,7 +226,11 @@ app.MapPost("/api/events/bulk", (HttpContext context, TelemetryService telemetry
     });
 });
 
+#if VERIFY_EVENTS
+await EventChecks.RunAsync(app);
+#else
 app.Run();
+#endif
 
 record AuditEventRequest(
     string EventType,

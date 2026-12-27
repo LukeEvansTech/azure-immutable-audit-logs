@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);VERIFY_EVENTS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compile the same routes with an in-memory host. The service comes from the app. -->
+    <Compile Include="../../app/Program.cs" Link="Program.cs" />
+    <ProjectReference Include="../../app/AuditLogDemo.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.10" />
+  </ItemGroup>
+</Project>

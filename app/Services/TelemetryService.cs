@@ -74,11 +74,18 @@ public enum TelemetryOutcome
 /// </summary>
 public class TelemetryService
 {
-    private readonly TelemetryClient _telemetryClient;
+    private readonly Action<EventTelemetry> _trackEvent;
+    private readonly Action _flush;
 
     public TelemetryService(TelemetryClient telemetryClient)
+        : this(evt => telemetryClient.TrackEvent(evt), () => telemetryClient.Flush())
     {
-        _telemetryClient = telemetryClient;
+    }
+
+    public TelemetryService(Action<EventTelemetry> trackEvent, Action flush)
+    {
+        _trackEvent = trackEvent;
+        _flush = flush;
     }
 
     public void TrackAuditEvent(
@@ -138,7 +145,7 @@ public class TelemetryService
             evt.Properties["UserId"] = context.User.Identity.Name ?? "Unknown";
         }
 
-        _telemetryClient.TrackEvent(evt);
+        _trackEvent(evt);
 
         // Critical events are flushed rather than left to the batching channel,
         // which holds telemetry for up to 30 seconds. If the process is about to
@@ -178,7 +185,7 @@ public class TelemetryService
             {
                 while (Interlocked.Exchange(ref _flushRequested, 0) == 1)
                 {
-                    _telemetryClient.Flush();
+                    _flush();
                 }
             }
             finally

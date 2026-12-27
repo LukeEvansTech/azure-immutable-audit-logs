@@ -55,7 +55,11 @@ AppEvents
 
     `AppEvents` has a built-in `UserId` column holding the SDK's anonymous session identifier. The signed-in principal is in `Properties.UserId`. Projecting the built-in column returns a plausible-looking answer that is not the person.
 
-From this change on, properties sent by the caller are stored under the `custom.` prefix (read one with `Properties["custom.<key>"]`), and the fields the service sets (`UserId`, `Severity`, `Outcome` and the category flag, `AuditEvent` or `SecurityEvent`) always hold the service's values.
+Revision `ca10326` introduced the `custom.` prefix for caller properties. Read them with `Properties["custom.<key>"]`. The service sets `Severity`, `Outcome` and the category flag (`AuditEvent` or `SecurityEvent`).
+
+For each deployment, record when all instances were running `ca10326` or later with Easy Auth enforcing sign-in. Use that time to filter events before attributing them to `Properties.UserId`. The release date and the time a record reached storage cannot establish which version handled it. Earlier exports stay unchanged. Treat anonymous records and periods of uncertain deployment or authentication as unattributed.
+
+Custom property names can contain up to 143 UTF-16 code units. The stored `custom.` prefix uses the other seven of the exporter’s 150. A longer name returns HTTP 400 before the event is recorded.
 
 From the CLI:
 
