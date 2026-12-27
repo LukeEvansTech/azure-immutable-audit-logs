@@ -9,6 +9,6 @@
     <!-- Compile the same routes with an in-memory host. The service comes from the app. -->
     <Compile Include="../../app/Program.cs" Link="Program.cs" />
     <ProjectReference Include="../../app/AuditLogDemo.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
   </ItemGroup>
 </Project>
