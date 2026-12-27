@@ -34,6 +34,14 @@ the pipeline can be seen working end-to-end.
 - `zensical build` - build the docs site (needs `pip install -r docs-requirements.txt`).
 - `./scripts/deploy.sh --resource-group <rg>` then `./scripts/verify.sh ...`
 
+## Property length check
+
+For each single-event route, use a test event with one ASCII property name of
+length 143. Expect HTTP 200 and the complete 150-character prefixed key in
+`AppEvents`. Repeat with length 144 and a distinct test marker. Expect HTTP
+400 and no event for the second marker. Check that the console reports the
+length error before submission.
+
 ## Things not to "fix"
 
 - **Containers are created before the export rule, on purpose.** Reordering them

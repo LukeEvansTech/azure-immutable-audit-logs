@@ -80,6 +80,8 @@ const string SampleException =
 // Properties sent by the caller are stored under this prefix, which keeps them
 // distinct from the fields the service sets itself.
 const string CustomPropertyPrefix = "custom.";
+const int ExporterPropertyKeyLimit = 150;
+var customKeyLimit = ExporterPropertyKeyLimit - CustomPropertyPrefix.Length;
 
 (string Path, string Method, string StatusCode) LookupDefaults(string eventType) =>
     defaultPaths.TryGetValue(eventType, out var val) ? val : ("/api/unknown", "GET", "200");
@@ -119,7 +121,11 @@ app.MapPost("/api/events/audit", (HttpContext context, TelemetryService telemetr
     if (req.Properties != null)
     {
         foreach (var kvp in req.Properties)
+        {
+            if (kvp.Key.Length > customKeyLimit)
+                return Results.BadRequest(new { error = $"Custom property keys may contain at most {customKeyLimit} UTF-16 code units." });
             props[CustomPropertyPrefix + kvp.Key] = kvp.Value;
+        }
     }
 
     telemetry.TrackAuditEvent(context, eventType, severity, outcome, props);
@@ -147,7 +153,11 @@ app.MapPost("/api/events/security", (HttpContext context, TelemetryService telem
     if (req.Properties != null)
     {
         foreach (var kvp in req.Properties)
+        {
+            if (kvp.Key.Length > customKeyLimit)
+                return Results.BadRequest(new { error = $"Custom property keys may contain at most {customKeyLimit} UTF-16 code units." });
             props[CustomPropertyPrefix + kvp.Key] = kvp.Value;
+        }
     }
 
     telemetry.TrackSecurityEvent(context, eventType, severity, outcome, props);

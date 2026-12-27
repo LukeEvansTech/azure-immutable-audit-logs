@@ -57,6 +57,8 @@ AppEvents
 
 From this change on, properties sent by the caller are stored under the `custom.` prefix (read one with `Properties["custom.<key>"]`), and the fields the service sets (`UserId`, `Severity`, `Outcome` and the category flag, `AuditEvent` or `SecurityEvent`) always hold the service's values.
 
+Custom property names can contain up to 143 UTF-16 code units. The stored `custom.` prefix uses the other seven of the exporter’s 150. A longer name returns HTTP 400 before the event is recorded.
+
 From the CLI:
 
 ```bash
