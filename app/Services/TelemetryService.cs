@@ -123,6 +123,8 @@ public class TelemetryService
         {
             foreach (var kvp in additionalProps)
             {
+                if (kvp.Key is "AuditEvent" or "SecurityEvent" or "UserId")
+                    continue;
                 evt.Properties[kvp.Key] = kvp.Value;
             }
         }
