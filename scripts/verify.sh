@@ -4,6 +4,9 @@
 # protected, records are arriving in the workspace, and blobs are landing in
 # storage.
 #
+# To check event properties locally with the .NET 10 SDK, run from the repo root
+#     dotnet run --project scripts/verify-events
+#
 # Every read here goes through the caller's own Entra ID identity
 # (--auth-mode login), which is both what the storage account is configured to
 # require and what makes the read attributable in the blob access logs.
