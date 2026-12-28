@@ -110,14 +110,20 @@ app.UseStaticFiles();
 // continuously, and a health check in the audit archive is pure noise.
 app.MapGet("/healthz", () => Results.Ok(new { status = "healthy" }));
 
+// TryParse also accepts numbers and comma-separated names, even for non-flags enums.
+// Match the parsed member's name so only one named category can reach telemetry.
+static bool TryParseCategory<T>(string input, out T value) where T : struct, Enum =>
+    Enum.TryParse(input, ignoreCase: true, out value)
+    && string.Equals(input.Trim(), Enum.GetName(value), StringComparison.OrdinalIgnoreCase);
+
 // Send a single audit event.
 app.MapPost("/api/events/audit", (HttpContext context, TelemetryService telemetry, AuditEventRequest req) =>
 {
-    if (!Enum.TryParse<AuditEventType>(req.EventType, ignoreCase: true, out var eventType))
+    if (!TryParseCategory<AuditEventType>(req.EventType, out var eventType))
         return Results.BadRequest(new { error = $"Invalid EventType '{req.EventType}'. Valid values: {string.Join(", ", Enum.GetNames<AuditEventType>())}" });
-    if (!Enum.TryParse<TelemetrySeverity>(req.Severity, ignoreCase: true, out var severity))
+    if (!TryParseCategory<TelemetrySeverity>(req.Severity, out var severity))
         return Results.BadRequest(new { error = $"Invalid Severity '{req.Severity}'. Valid values: {string.Join(", ", Enum.GetNames<TelemetrySeverity>())}" });
-    if (!Enum.TryParse<TelemetryOutcome>(req.Outcome, ignoreCase: true, out var outcome))
+    if (!TryParseCategory<TelemetryOutcome>(req.Outcome, out var outcome))
         return Results.BadRequest(new { error = $"Invalid Outcome '{req.Outcome}'. Valid values: {string.Join(", ", Enum.GetNames<TelemetryOutcome>())}" });
 
     var props = BuildProps(eventType.ToString(), req.Path, req.Method, req.StatusCode);
@@ -139,11 +145,11 @@ app.MapPost("/api/events/audit", (HttpContext context, TelemetryService telemetr
 // Send a single security event.
 app.MapPost("/api/events/security", (HttpContext context, TelemetryService telemetry, SecurityEventRequest req) =>
 {
-    if (!Enum.TryParse<SecurityEventType>(req.EventType, ignoreCase: true, out var eventType))
+    if (!TryParseCategory<SecurityEventType>(req.EventType, out var eventType))
         return Results.BadRequest(new { error = $"Invalid EventType '{req.EventType}'. Valid values: {string.Join(", ", Enum.GetNames<SecurityEventType>())}" });
-    if (!Enum.TryParse<TelemetrySeverity>(req.Severity, ignoreCase: true, out var severity))
+    if (!TryParseCategory<TelemetrySeverity>(req.Severity, out var severity))
         return Results.BadRequest(new { error = $"Invalid Severity '{req.Severity}'. Valid values: {string.Join(", ", Enum.GetNames<TelemetrySeverity>())}" });
-    if (!Enum.TryParse<TelemetryOutcome>(req.Outcome, ignoreCase: true, out var outcome))
+    if (!TryParseCategory<TelemetryOutcome>(req.Outcome, out var outcome))
         return Results.BadRequest(new { error = $"Invalid Outcome '{req.Outcome}'. Valid values: {string.Join(", ", Enum.GetNames<TelemetryOutcome>())}" });
 
     var props = BuildProps(eventType.ToString(), req.Path, req.Method, req.StatusCode);

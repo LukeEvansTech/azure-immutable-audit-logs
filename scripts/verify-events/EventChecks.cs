@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using AuditLogDemo.Services;
 using Microsoft.ApplicationInsights.DataContracts;
@@ -20,6 +21,9 @@ internal static class EventChecks
         using var client = host.GetTestClient();
         client.BaseAddress = new UriBuilder(client.BaseAddress!) { Scheme = Uri.UriSchemeHttps, Port = -1 }.Uri;
 
+        await CheckCategoriesAsync(client, "audit", "Login", "Logout");
+        await CheckCategoriesAsync(client, "security", "AuthDenied", "InternalError");
+
         foreach (var signedIn in new[] { false, true })
         {
             client.DefaultRequestHeaders.Remove("X-MS-CLIENT-PRINCIPAL-NAME");
@@ -31,7 +35,46 @@ internal static class EventChecks
         }
 
         await host.StopAsync();
-        Console.WriteLine("Event properties verified.");
+        Console.WriteLine("Event categories and properties verified.");
+    }
+
+    private static async Task CheckCategoriesAsync(HttpClient client, string route, string eventType, string otherType)
+    {
+        var path = $"/api/events/{route}";
+        Events.Clear();
+        using var response = await client.PostAsJsonAsync(path, new
+        {
+            eventType = eventType.ToLowerInvariant(),
+            severity = " hIgH ",
+            outcome = "BLOCKED"
+        });
+        response.EnsureSuccessStatusCode();
+
+        var evt = Events.Single();
+        if (evt.Name != eventType || evt.Properties["Severity"] != "High" || evt.Properties["Outcome"] != "Blocked")
+            throw new InvalidOperationException($"Unexpected category names for {route}.");
+
+        async Task RejectAsync(string type, string severity, string outcome)
+        {
+            Events.Clear();
+            using var rejected = await client.PostAsJsonAsync(path, new { eventType = type, severity, outcome });
+            if (rejected.StatusCode != HttpStatusCode.BadRequest || Events.Count != 0)
+                throw new InvalidOperationException(
+                    $"Expected 400 and no event for {route} ({type}, {severity}, {outcome}). " +
+                    $"Received {(int)rejected.StatusCode}, event count {Events.Count}.");
+        }
+
+        foreach (var invalid in new[] { "Unknown", "999", "-1", "0", "+1" })
+        {
+            await RejectAsync(invalid, "Medium", "Succeeded");
+            await RejectAsync(eventType, invalid, "Succeeded");
+            await RejectAsync(eventType, "Medium", invalid);
+        }
+
+        // Each pair combines to a defined value, so a membership check alone would pass.
+        await RejectAsync($"{eventType}, {otherType}", "Medium", "Succeeded");
+        await RejectAsync(eventType, "Low, Medium", "Succeeded");
+        await RejectAsync(eventType, "Medium", "Succeeded, Blocked");
     }
 
     private static async Task CheckEventAsync(HttpClient client, bool signedIn, string route,
