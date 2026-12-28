@@ -20,6 +20,16 @@ sequenceDiagram
     Note over Blob: retention policy already attached<br/>before the first write
 ```
 
+## Event categories in the demo
+
+Both `POST /api/events/audit` and `POST /api/events/security` require one name per field.
+
+- Choose an `eventType` from the selected route, such as `Login` for audit or `AuthDenied` for security.
+- Set `severity` to `Low`, `Medium`, `High` or `Critical`.
+- Set `outcome` to `Succeeded` or `Blocked`.
+
+The app ignores case and surrounding whitespace and records the canonical names. Unknown names, numeric strings (including aliases such as `"0"`) and comma-separated lists return HTTP 400 without recording an event.
+
 ## Why custom events
 
 The application emits audit records as Application Insights **custom events**, which land in the `AppEvents` table in Log Analytics.

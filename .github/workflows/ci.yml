@@ -71,6 +71,11 @@ jobs:
       # Proves the artefact the deploy script actually ships can be produced.
       - run: dotnet publish app/AuditLogDemo.csproj --configuration Release --output /tmp/publish --nologo
 
+      - name: Check event categories and properties in memory
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: dotnet run --project scripts/verify-events --configuration Release
+
   shell:
     runs-on: ubuntu-latest
     timeout-minutes: 10
