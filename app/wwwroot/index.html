@@ -682,7 +682,7 @@
       <div id="feed-panel" class="panel">
         <div class="feed-header">
           <div class="panel-title" style="margin-bottom: 0">Activity Feed</div>
-          <span id="feed-count">0 events</span>
+          <span id="feed-count">0 requests, 0 events</span>
         </div>
         <div id="feed-list"></div>
         <div class="feed-footer">
@@ -752,7 +752,22 @@
       const feedList = document.getElementById("feed-list");
       const feedCount = document.getElementById("feed-count");
 
-      function addToFeed(category, eventType, severity, outcome, path) {
+      function updateFeedCount() {
+        const plural = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+        const generated = events.reduce((sum, e) => sum + e.eventsGenerated, 0);
+        feedCount.textContent = `${plural(events.length, "request")}, ${plural(generated, "event")}`;
+      }
+
+      // One entry per request. eventsGenerated is what the API acknowledged:
+      // the batch size for a bulk request, and 0 for a request that failed.
+      function addToFeed(
+        category,
+        eventType,
+        severity,
+        outcome,
+        path,
+        { requested = 1, generated = requested } = {},
+      ) {
         const now = new Date();
         const time = now.toLocaleTimeString("en-GB", {
           hour: "2-digit",
@@ -760,20 +775,24 @@
           second: "2-digit",
         });
         const isSuccess = outcome === "Succeeded" || outcome === "Generated";
+        const requestOutcome = generated > 0 ? "Accepted" : "Failed";
         const entry = {
           category,
           eventType,
           severity,
           outcome,
           path,
+          requestOutcome,
+          eventsRequested: requested,
+          eventsGenerated: generated,
           time,
           timestamp: now.toISOString(),
         };
         events.unshift(entry);
-        feedCount.textContent = `${events.length} event${events.length !== 1 ? "s" : ""}`;
+        updateFeedCount();
         const div = document.createElement("div");
         div.className = `feed-item ${isSuccess ? "feed-success" : "feed-error"}`;
-        div.innerHTML = `<div class="feed-row"><span class="feed-status ${isSuccess ? "status-success" : "status-error"}">${isSuccess ? "\u2713" : "\u2717"} ${category}: ${eventType}</span><span class="feed-time">${time}</span></div><div class="feed-detail">${severity} \u00b7 ${outcome} \u00b7 ${path}</div>`;
+        div.innerHTML = `<div class="feed-row"><span class="feed-status ${isSuccess ? "status-success" : "status-error"}">${isSuccess ? "\u2713" : "\u2717"} ${category}: ${eventType}</span><span class="feed-time">${time}</span></div><div class="feed-detail">${severity} \u00b7 ${generated > 0 ? outcome : "Request failed"} \u00b7 ${path}</div>`;
         feedList.prepend(div);
       }
 
@@ -802,6 +821,7 @@
               severity,
               "Failed",
               getDefaultPath(eventType),
+              { generated: 0 },
             );
           } finally {
             btn.classList.remove("sending");
@@ -825,6 +845,7 @@
               "Mixed",
               "Generated",
               "/api/events/bulk",
+              { requested: count, generated: result.count },
             );
           } catch (e) {
             addToFeed(
@@ -833,6 +854,7 @@
               "Mixed",
               "Failed",
               "/api/events/bulk",
+              { requested: count, generated: 0 },
             );
           } finally {
             btn.classList.remove("sending");
@@ -925,6 +947,7 @@
               severity,
               "Failed",
               getDefaultPath(eventType),
+              { generated: 0 },
             );
           } finally {
             btn.classList.remove("sending");
@@ -935,7 +958,7 @@
       document.getElementById("clear-feed").addEventListener("click", () => {
         events = [];
         feedList.innerHTML = "";
-        feedCount.textContent = "0 events";
+        updateFeedCount();
       });
 
       document.getElementById("export-feed").addEventListener("click", () => {
