@@ -32,3 +32,7 @@ indent_size = 4
 # explicitly so it survives a change to that default.
 [*.bicep]
 indent_size = 2
+
+# Written by dotnet restore, without a final newline.
+[packages.lock.json]
+insert_final_newline = unset
