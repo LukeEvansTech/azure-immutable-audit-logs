@@ -195,6 +195,7 @@ resource appService 'Microsoft.Web/sites@2023-12-01' = {
       minTlsVersion: appMinimumTlsVersion
       http20Enabled: true
       alwaysOn: true
+      healthCheckPath: '/healthz'
       appSettings: [
         {
           // Connection string rather than instrumentation key: key-only
