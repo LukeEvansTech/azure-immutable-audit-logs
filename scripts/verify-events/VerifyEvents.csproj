@@ -4,6 +4,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <DefineConstants>$(DefineConstants);VERIFY_EVENTS</DefineConstants>
+    <!-- Exact versions live in packages.lock.json; CI refuses a stale one. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
   </PropertyGroup>
   <ItemGroup>
     <!-- Compile the same routes with an in-memory host. The service comes from the app. -->
